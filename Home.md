@@ -1,7 +1,7 @@
-# iNexus SDK使用引导：
+# iNexus SDK(客户端库)使用引导：
 
 ## 1. 初始化Client
-    using galaxy::ins::sdk;
+    using namespace galaxy::ins::sdk;
     InsSDK* sdk = new InsSDK("abc.com:1234,def.com:1234")
     //构造函数传入ins集群的若干个member（机器名+端口）, 用逗号分隔。
 
