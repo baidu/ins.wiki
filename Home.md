@@ -29,7 +29,7 @@
     std::string lock_name = "/ps/se/ac";
     sdk->Lock(lock_name, &err); 
     // Lock会一直阻塞直到抢到锁
-    // sdk通过心跳和iNexus集群保持活跃，一旦超过一定时间（默认6秒），该sdk加的锁自动失效，可以被其他client抢得。
+    // sdk通过心跳和iNexus集群保持活跃，一旦超过一定时间不汇报心跳(默认6秒)，则该sdk加的锁自动失效，可以被其他client抢得。
     sdk->TryLock(lock_name, &err); // TryLock不会阻塞，如果调用者抢不到锁，就返回false, 用户自己决定重试策略
 
 ## 5. Watch数据变更
