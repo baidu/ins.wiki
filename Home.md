@@ -13,7 +13,6 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 |         写入         | `bool Put(key[IN], value[IN], error[OUT])`                           |
 |         读取         | `bool Get(key[IN], value[OUT], error[OUT])`                          |
 |         删除         | `bool Delete(key[IN], error[OUT])`                                   |
-|       单次扫描       | `bool ScanOnce(start_key[IN], end_key[IN], buffer[OUT], error[OUT])` |
 |         扫描         | `ScanResult Scan(start_key[IN], end_key[IN])`                        |
 |       变更监视       | `bool Watch(key[IN], callback[IN], context[IN], error[OUT])`         |
 |         锁定         | `bool Lock(key[IN], error[OUT])`                                     |
@@ -22,7 +21,6 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 |         登录         | `bool Login(username[IN], password[IN], error[OUT])`                 |
 |         登出         | `bool Logout(error[OUT])`                                            |
 |         注册         | `bool Register(username[IN], password[IN], error[OUT])`              |
-|         清理         | `bool CleanBinlog(server_id[IN], end_index[IN], error[OUT])`         |
 |      获取会话ID      | `string GetSessionID()`                                              |
 |    获取当前用户ID    | `string GetCurrentUserID()`                                          |
 |       登录状态       | `bool IsLoggedIn()`                                                  |
@@ -100,24 +98,15 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息。可能的值有：`kOK, kUnknownUser, kClusterDown`
 	* 返回值：`bool`值 - 表示删除是否成功
 
-5. `bool ScanOnce(const std::string& start_key, const std::string& end_key, void* buffer, SDKError* error)`  
-	根据给定的数据范围扫描数据库，得到[start_key, end_key)的结果。正确时返回`true`，并将结果写入`buffer`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
-	* 参数：
-		* `start_key` - 扫描范围的开始的键
-		* `end_key` - 扫描范围的结束的键
-		* `buffer` - 输出结果的缓冲区
-		* `error` - 记录操作状态信息。可能的值有：`kOK, kUnknownUser, kClusterDown`
-	* 返回值：`bool`值 - 表示扫描是否成功
-
-6. `ScanResult* Scan(const std::string& start_key, const std::string& end_key)`  
-	与单次扫描功能相同，区别在于返回一个`ScanResult`类型的类似迭代器的对象，通过该对象的接口来迭代所有的搜索结果，这样可以避免一次准备过多的内存空间。返回一个`ScanResult`的对象。  
+5. `ScanResult* Scan(const std::string& start_key, const std::string& end_key)`  
+	根据给定的数据范围扫描数据库，得到[`start_key`, `end_key`)的结果。返回一个`ScanResult`类型的类似迭代器的对象，通过该对象的接口来迭代所有的搜索结果。  
 	**注意：** 由调用者负责释放获得的`ScanResult`对象，否则会发生内存泄漏。
 	* 参数：
 		* `start_key` - 扫描范围的开始的键
 		* `end_key` - 扫描范围的结束的键
 	* 返回值：`ScanResult`对象 - 记录扫描信息的类似迭代器结构的对象
 
-7. `bool Watch(const std::string& key, WatchCallback callback, void* context, SDKError* error)`  
+6. `bool Watch(const std::string& key, WatchCallback callback, void* context, SDKError* error)`  
 	对给定键添加变更通知，当数据的值变动（修改或删除）时调用给定的callback函数。考虑到iNexus可能被用来做分布式文件系统中的锁，因此该监视功能中包含对于父目录的监视，即如果为某一个键添加监视，则以该键为父目录的键变更也会收到通知。添加正确时返回`true`，失败时返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	* 参数：
 		* `key` - 监视数据的键
@@ -126,7 +115,7 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息，可能的值有：`kOK, kUnknownUser, kClusterDown`。回调函数中传入的`SDKError`可能为`kOK, kUnknownUser`
 	* 返回值：`bool`值 - 表示监视是否成功
 
-8. `bool Lock(const std::string& key, SDKError* error)`  
+7. `bool Lock(const std::string& key, SDKError* error)`  
 	锁定给定的键及对应的数据，使得其他用户锁定同一键时；会阻塞在这一过程上，直到获取到该锁为止。锁定正确时返回`true`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	**注意：** 锁定的值不能写入，也不能锁定一个已经存在键值对数据的键。这一行为可能会导致数据丢失和锁失效。由于锁定时会将锁定会话的ID写入值，可以通过`Get`获取。  
 	* 参数：
@@ -134,14 +123,14 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息，可能的值有：`kOK, kUnknownUser, kLockFail`
 	* 返回值：`bool`值 - 添加锁是否成功
 
-9. `bool TryLock(const std::string& key, SDKError* error)`  
+8. `bool TryLock(const std::string& key, SDKError* error)`  
 	尝试对给定的键进行锁定，与`Lock`的区别在于当锁定失败时，会立即返回而非阻塞至获取锁。加锁正确时返回`true`，失败时返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	* 参数：
 		* `key` - 待锁定的键
 		* `error` - 记录操作状态信息，可能的值有：`kOK, kUnknownUser, kLockFail`
 	* 返回值：`bool`值 - 添加锁是否成功
 
-10. `bool UnLock(const std::string& key, SDKError* error)`  
+9. `bool UnLock(const std::string& key, SDKError* error)`  
 	解除对给定键的锁定。正确时返回`true`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	**注意：** 解锁操作只能由加锁的同一个会话来进行。试图解除其他会话加的锁会失败。可以强制删除其他会话加锁的键使得加锁失效。  
 	* 参数：
@@ -149,7 +138,7 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息。可能的值有：`kOK, kUnknownUser, kClusterDown`
 	* 返回值：`bool`值 - 解除锁定是否成功
 
-11. `bool Login(const std::string& username, const std::string& password, SDKError* error)`  
+10. `bool Login(const std::string& username, const std::string& password, SDKError* error)`  
 	登录用户并以该用户身份进行操作。每个用户有独立的数据库，每个用户的数据之间互不影响，每个用户独立监视、锁定、读写自己的数据。登录后的以上操作均对该用户进行，直到该会话超时或登出。未登录用户则使用公共空间，每次登录会分配一个全局唯一的用户ID作为标识。若登录成功则会返回`true`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	* 参数：
 		* `username` - 带登录用户名
@@ -157,13 +146,13 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息，可能的值有：`kOK, kUnknownUser, kUserExists, kPasswordError, kClusterDown`
 	* 返回值：`bool`值 - 登录是否成功
 
-12. `bool Logout(SDKError* error)`  
+11. `bool Logout(SDKError* error)`  
 	登出已登录的用户。直到该操作之后各类读写操作会在公共空间生效。若用户因超时而离线，之后进行的操作会全部失效，需调用`Logout`来登出并重新登录或在公共空间操作。登出成功返回`true`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
 	* 参数：
 		* `error` - 记录操作状态信息。可能的值有：`kOK, kUnknownUser, kClusterDown`
 	* 返回值：`bool`值 - 登出是否成功
 
-13. `bool Register(const std::string& username, const std::string& password, SDKError* error)`  
+12. `bool Register(const std::string& username, const std::string& password, SDKError* error)`  
 	注册一个新用户。注册的新用户生效后便可以在多个会话中登录，并享有独立的名空间。注册成功返回`true`，失败返回`false`。操作的具体情况写入`error`，正确时写入`kOK`。  
 	* 参数：
 		* `username` - 新用户的用户名，不能为空
@@ -171,37 +160,29 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `error` - 记录操作状态信息，可能的值有：`kOK, kUserExists, kPasswordError, kClusterDown`
 	* 返回值：`bool`值 - 注册是否成功
 
-14. `bool CleanBinlog(const std::string& server_id, int64_t end_index, SDKError* error)`  
-	对某一server清理给定范围的binlog。binlog是iNexus集群之间用于记录操作信息的数据结构，通过同步这些操作信息的日志来达到集群信息的一致。清理已经生效的日志可以减少磁盘使用空间，但清理未生效的日志则会导致严重结果因此不会被允许。清理成功返回`true`，失败返回`false`。操作的具体信息写入`error`，正确时写入`kOK`。  
-	* 参数：
-		* `server_id` - 清理binlog的server的id
-		* `end_index` - 清理binlog区间的最后一项的序号
-		* `error` - 记录操作的状态信息，可能的值有：`kOK, kCleanBinlogFail, kTimeout`
-	* 返回值：`bool`值 - 清理是否成功
-
-15. `std::string GetSessionID()`  
+13. `std::string GetSessionID()`  
 	获取当前会话的ID。每个sdk对象会与iNexus集群产生一个会话，并由一个全局唯一的会话ID来标识。会话超时则会重新生成会话ID并尝试重连。返回当前会话的ID。  
 	* 参数：没有参数
 	* 返回值：`string`类型 - 会话的ID
 
-16. `std::string GetCurrentUserID()`  
+14. `std::string GetCurrentUserID()`  
 	获取当前用户的ID。因已登录用户会由iNexus集群分配一个全局唯一的用户ID来标识。返回值则为该用户ID。  
 	* 参数：没有参数
 	* 返回值：`string`类型 - 当前用户的ID。若用户未登录则返回一个空字符串
 
-17. `bool IsLoggedIn()`  
+15. `bool IsLoggedIn()`  
 	返回当前是否有用户登录。  
 	* 参数：没有参数
 	* 返回值：`bool`值 - 是否有用户登录
 
-18. `void RegisterSessionTimeout(void (*handle_session_timeout)(void*), void* ctx)`  
+16. `void RegisterSessionTimeout(void (*handle_session_timeout)(void*), void* ctx)`  
 	注册当会话超时时的回调函数。当会话超时时调用该函数通知客户端。无返回值。  
 	* 参数：
 		* `handle_session_timeout` - 会话超时时的回调函数指针
 		* `ctx` - 回调函数的参数
 	* 返回值：无返回值
 
-19. `static std::string StatusToString(int32_t status)`  
+17. `static std::string StatusToString(int32_t status)`  
 	静态函数。将节点的当前状态：Follower、Candidate、Leader或Offline，转换成字符串。  
 	* 参数：
 		* `status` - 整型表示的节点信息
