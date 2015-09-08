@@ -11,7 +11,7 @@
 
 # 4. 启动脚本
    cd ~/ins/sandbox && sh ./start_one.sh $server_id  
-   此处的$server_id 对应于在cluster_members配置中的位置，比如`1`就代表`ww1.abc.com:4000`, `2`就代表`ww2.abc.com:4000`
+   此处的$server_id 对应于在cluster_members配置中的位置，比如`1`就代表`ww1.abc.com:4000`, `2`就代表`ww2.abc.com:4000`  
    比如，我们启动ww2.abc.com上的节点，先ssh上去，进入sandbox目录，执行：'./start_one.sh 2`即可。
 
 # 5. 检查集群状态
