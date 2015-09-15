@@ -16,10 +16,19 @@
     galaxy::ins::sdk::SDKError err;
     std::string key = "key_123";
     std::string value;
-    bool ret = sdk->Get(key, &value, &err));
+    bool ret = sdk->Get(key, &value, &err);
     // ret == true表示成功读取
     // ret == false表示读取失败或者改key不存在
-    // err返回错误码，kOK表示无错误, kNoSuchKey表示key不存在（具体参见ins_sdk.h）。
+    // err返回错误码，详见主页
+
+### 3. 随机写
+    galaxy::ins::sdk::SDKError err;
+    std::string key = "key_123";
+    std::string value = "value_123";
+    bool ret = sdk->Put(key, value, &err);
+    // ret == true表示成功写入
+    // ret == false表示写入失败或集群无法提供服务
+    // err返回错误码，详见主页
 
 ### 3. 区间扫描
     std::string start_key = "a";
