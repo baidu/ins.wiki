@@ -25,6 +25,7 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 |    获取当前用户ID    | `string GetCurrentUserID()`                                          |
 |       登录状态       | `bool IsLoggedIn()`                                                  |
 | 注册会话超时回调函数 | `void RegisterSessionTimeout(handle_session_timeout[IN], ctx[IN])`   |
+|     RPC压力数据      | `bool ShowStatistics(statistics[OUT])`                              |
 |     解析节点状态     | `string StatusToString(status[IN])`                                  |
 
 ## 名词及类型解释
@@ -182,7 +183,13 @@ iNexus(简称ins)是一个基于Raft协议实现的高可用的分布式Key-Valu
 		* `ctx` - 回调函数的参数
 	* 返回值：无返回值
 
-17. `static std::string StatusToString(int32_t status)`  
+17. `bool ShowStatistics(std::vector<NodeStatInfo* statistics)`
+	获取各个节点的RPC调用数据并保存在指定的数组中。获取成功返回`true`，失败返回`false`。  
+	* 参数：
+		* `cluster` - 用于记录已获取的节点RPC调用数据的数组
+	* 返回值：`bool`值 - 表示数据获取是否成功
+
+18. `static std::string StatusToString(int32_t status)`  
 	静态函数。将节点的当前状态：Follower、Candidate、Leader或Offline，转换成字符串。  
 	* 参数：
 		* `status` - 整型表示的节点信息
