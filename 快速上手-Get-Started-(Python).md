@@ -51,3 +51,6 @@
 ### 8. 集群状态
     cluster_list = sdk.show() # cluster_list得到一个字典列表，每个项都是一个描述节点状态的字典
     # 字典的key的列表可以检查ins_sdk.ClusterInfo
+
+### 9. 集群RPC压力数据
+    stat_list = sdk.stat() # cluster_list得到一个字典列表，每个项都是一个json风格的描述节点RPC压力状态的数据
