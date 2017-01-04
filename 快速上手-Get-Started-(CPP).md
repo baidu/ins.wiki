@@ -17,8 +17,8 @@
     std::string key = "key_123";
     std::string value;
     bool ret = sdk->Get(key, &value, &err);
-    // ret == true表示成功读取
-    // ret == false表示读取失败或者改key不存在
+    // ret == true表示成功读取或key不存在
+    // ret == false表示读取失败
     // err返回错误码，详见主页
 
 ### 3. 随机写
